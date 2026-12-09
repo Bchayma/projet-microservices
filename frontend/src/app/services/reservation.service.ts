@@ -9,9 +9,18 @@ export class ReservationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/reservations`;
 
-  /** Crée une réservation pour l'étudiant (cin) dans le bloc donné. */
-  ajouterReservation(idBloc: number, cin: number): Observable<Reservation> {
-    const params = new HttpParams().set('idBloc', idBloc).set('cinEtudiant', cin);
-    return this.http.put<Reservation>(`${this.baseUrl}/ajouter-reservation`, null, { params });
+  getAll(): Observable<Reservation[]> {
+    return this.http.get<Reservation[]>(`${this.baseUrl}/getAll`);
+  }
+
+  /** Commande CQRS : affecte l'étudiant (cin) à la chambre. Renvoie l'id de la réservation. */
+  ajouterReservation(idChambre: number, cin: number): Observable<string> {
+    const params = new HttpParams().set('idChambre', idChambre).set('cinEtudiant', cin);
+    return this.http.post(`${this.baseUrl}/commandes`, null, { params, responseType: 'text' });
+  }
+
+  /** Commande CQRS : retire l'étudiant de la réservation. */
+  annulerReservation(idReservation: string, cin: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/commandes/${idReservation}/etudiants/${cin}`);
   }
 }

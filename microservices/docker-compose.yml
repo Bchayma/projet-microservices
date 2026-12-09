@@ -1,0 +1,33 @@
+services:
+  mysql-foyer:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: foyer_db }
+    ports: ["3307:3306"]
+  mysql-chambre:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: chambre_db }
+    ports: ["3308:3306"]
+  mysql-reservation:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: reservation_db }
+    ports: ["3309:3306"]
+  axonserver:
+    image: axoniq/axonserver
+    ports: ["8024:8024", "8124:8124"]
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+  zipkin:
+    image: openzipkin/zipkin
+    ports: ["9411:9411"]
+  prometheus:
+    image: prom/prometheus
+    ports: ["9090:9090"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  grafana:
+    image: grafana/grafana
+    ports: ["3000:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards

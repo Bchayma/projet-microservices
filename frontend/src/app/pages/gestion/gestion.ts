@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { messageErreur } from '../../shared/http-error';
+import { ReservationService } from '../../services/reservation.service';
 
 type TypePage = 'reservations' | 'blocs' | 'chambres' | 'etudiants';
 
@@ -13,6 +14,7 @@ type TypePage = 'reservations' | 'blocs' | 'chambres' | 'etudiants';
 export class Gestion implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly reservationService = inject(ReservationService);
   private readonly api = environment.apiUrl;
   protected type: TypePage = 'reservations';
   protected readonly elements = signal<any[]>([]);
@@ -106,16 +108,27 @@ export class Gestion implements OnInit {
       this.erreur.set('Choisissez une chambre et saisissez le CIN de l’étudiant.');
       return;
     }
-    this.http.put(`${this.api}/api/reservations/ajouter-reservation`, null, {
-      params: { idChambre: String(idChambre), cinEtudiant: String(cinEtudiant) },
-    }).subscribe({
-      next: () => { this.edition.set(false); this.succes.set('Réservation créée.'); this.charger(); },
+    this.reservationService.ajouterReservation(idChambre, cinEtudiant).subscribe({
+      // La projection CQRS est asynchrone : on recharge après un court délai
+      next: (id) => { this.edition.set(false); this.succes.set(`Réservation ${id} enregistrée.`); setTimeout(() => this.charger(), 500); },
       error: (err) => this.erreur.set(messageErreur(err, 'Création de la réservation')),
     });
   }
 
+  protected annulerReservation(item: any, cin: number): void {
+    if (!confirm(`Retirer l'étudiant ${cin} de la réservation ${item.id} ?`)) return;
+    this.reservationService.annulerReservation(item.id, cin).subscribe({
+      next: () => { this.succes.set('Étudiant retiré de la réservation.'); setTimeout(() => this.charger(), 500); },
+      error: (err) => this.erreur.set(messageErreur(err, 'Annulation de la réservation')),
+    });
+  }
+
+  protected nomBloc(idBloc?: number): string {
+    return this.blocs().find((b) => b.idBloc === idBloc)?.nomBloc ?? (idBloc ? `#${idBloc}` : '—');
+  }
+
   protected supprimer(item: any): void {
-    const id = this.type === 'reservations' ? item.idReservation : item[this.type === 'blocs' ? 'idBloc' : this.type === 'chambres' ? 'idChambre' : 'idEtudiant'];
+    const id = item[this.type === 'blocs' ? 'idBloc' : this.type === 'chambres' ? 'idChambre' : 'idEtudiant'];
     if (!confirm(`Supprimer cet élément ?`)) return;
     this.http.delete(`${this.api}${this.bases[this.type]}/delete/${id}`).subscribe({
       next: () => { this.succes.set('Suppression effectuée.'); this.charger(); },
