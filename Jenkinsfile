@@ -8,8 +8,10 @@ pipeline {
   parameters {
       choice(
           name: 'AWS_ACTION',
-          choices: ['deploy', 'none', 'destroy'],
-          description: 'deploy = EKS + déploiement, none = CI seule, destroy = supprimer les ressources AWS'
+          // Branche microservices : 'none' par défaut = CI seule, pas de déploiement automatique
+          // (Dockerfile, manifestes K8s et Terraform ciblent encore le monolithe)
+          choices: ['none', 'deploy', 'destroy'],
+          description: 'deploy = EKS + déploiement, none = CI seule (images non publiées), destroy = supprimer les ressources AWS'
       )
   }
     triggers {
@@ -72,6 +74,7 @@ pipeline {
         }
 
         stage('BUILDING OUR IMAGE') {
+            when { expression { params.AWS_ACTION != 'none' } }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     // amd64 : les serveurs AWS (t3.medium) ne sont pas en ARM comme le Mac
@@ -88,6 +91,7 @@ pipeline {
         }
 
         stage('DEPLOY OUR IMAGE') {
+            when { expression { params.AWS_ACTION != 'none' } }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     sh '''
@@ -105,6 +109,7 @@ pipeline {
         }
 
                 stage('RUN CONTAINER') {
+            when { expression { params.AWS_ACTION != 'none' } }
                     steps {
                         withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                             sh '''

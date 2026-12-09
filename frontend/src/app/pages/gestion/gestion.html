@@ -59,21 +59,27 @@
 @else {
   <table class="table">
     <thead><tr>
-      @if (type === 'reservations') { <th>Identifiant</th><th>Année universitaire</th><th>Valide</th><th>Étudiants</th> }
+      @if (type === 'reservations') { <th>Identifiant</th><th>Année</th><th>Chambre</th><th>Places libres</th><th>Étudiants (CIN)</th> }
       @if (type === 'blocs') { <th>ID</th><th>Nom</th><th>Capacité</th><th>Foyer</th> }
       @if (type === 'chambres') { <th>ID</th><th>Numéro</th><th>Type</th><th>Bloc</th> }
       @if (type === 'etudiants') { <th>ID</th><th>Nom</th><th>Prénom</th><th>CIN</th><th>Date de naissance</th> }
       <th class="actions">Actions</th>
     </tr></thead>
-    <tbody>@for (item of elements(); track item.idReservation ?? item.idBloc ?? item.idChambre ?? item.idEtudiant) {
+    <tbody>@for (item of elements(); track item.id ?? item.idBloc ?? item.idChambre ?? item.idEtudiant) {
       <tr>
-        @if (type === 'reservations') { <td>{{ item.idReservation }}</td><td>{{ item.anneeUniversitaire }}</td><td><span class="badge">{{ item.estValide ? 'Oui' : 'Non' }}</span></td><td>{{ item.etudiants?.length ?? 0 }}</td> }
+        @if (type === 'reservations') {
+          <td>{{ item.id }}</td><td>{{ item.annee }}</td><td>{{ item.idChambre }}</td>
+          <td><span class="badge">{{ item.capacite - (item.cins?.length ?? 0) }} / {{ item.capacite }}</span></td>
+          <td>@for (cin of item.cins; track cin) { <button class="btn btn-small btn-danger" title="Retirer cet étudiant" (click)="annulerReservation(item, cin)">{{ cin }} ×</button> } @empty { — }</td>
+        }
         @if (type === 'blocs') { <td>{{ item.idBloc }}</td><td>{{ item.nomBloc }}</td><td>{{ item.capaciteBloc }}</td><td>{{ item.foyer?.nomFoyer ?? '—' }}</td> }
-        @if (type === 'chambres') { <td>{{ item.idChambre }}</td><td>{{ item.numeroChambre }}</td><td><span class="badge">{{ item.typeChambre }}</span></td><td>{{ item.bloc?.nomBloc ?? '—' }}</td> }
+        @if (type === 'chambres') { <td>{{ item.idChambre }}</td><td>{{ item.numeroChambre }}</td><td><span class="badge">{{ item.typeChambre }}</span></td><td>{{ nomBloc(item.idBloc) }}</td> }
         @if (type === 'etudiants') { <td>{{ item.idEtudiant }}</td><td>{{ item.nomEtudiant }}</td><td>{{ item.prenomEtudiant }}</td><td>{{ item.cinEtudiant }}</td><td>{{ item.dateNaissance }}</td> }
         <td class="actions">
-          @if (type !== 'reservations') { <button class="btn btn-small" (click)="commencer(item)">Modifier</button> }
-          <button class="btn btn-small btn-danger" (click)="supprimer(item)">Supprimer</button>
+          @if (type !== 'reservations') {
+            <button class="btn btn-small" (click)="commencer(item)">Modifier</button>
+            <button class="btn btn-small btn-danger" (click)="supprimer(item)">Supprimer</button>
+          }
         </td>
       </tr>
     }</tbody>

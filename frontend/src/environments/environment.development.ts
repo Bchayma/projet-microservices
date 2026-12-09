@@ -1,5 +1,6 @@
 
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:8082/tpFoyer17'
+  // Toutes les requêtes passent par l'API Gateway (Spring Cloud Gateway)
+  apiUrl: 'http://localhost:8080'
 };

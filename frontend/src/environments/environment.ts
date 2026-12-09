@@ -1,5 +1,6 @@
 
 export const environment = {
   production: true,
-  apiUrl: '/tpFoyer17'
+  // nginx relaie /api/ vers l'API Gateway (voir nginx.conf)
+  apiUrl: ''
 };
