@@ -67,10 +67,10 @@ public class ChambreController {
         return chambreService.getChambresParBloc(idBloc);
     }
 
-    /** Test d'equilibrage de charge : le port alterne via la Gateway. */
+    /** Test d'equilibrage de charge : le port (Maven) ou l'hote (conteneurs) alterne via la Gateway. */
     @GetMapping("instance")
     public String instance() {
-        return "chambre-service sur le port " + port;
+        return "chambre-service sur " + System.getenv().getOrDefault("HOSTNAME", "localhost") + ", port " + port;
     }
 
     @PostMapping("chaos")

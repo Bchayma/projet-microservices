@@ -1,29 +1,61 @@
+# Tout le projet en conteneurs :   docker compose up -d --build
+# Infrastructure seule (mode Maven) : voir README.md
+
+x-java-env: &java-env
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://eureka-server:8761/eureka
+  ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+  DB_PORT: "3306"
+
+x-mysql-health: &mysql-health
+  test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+  interval: 5s
+  timeout: 5s
+  retries: 30
+
+x-app-health: &app-health
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 30s
+
 services:
+  # ---------- Bases de données ----------
   mysql-foyer:
     image: mysql:8.0
     environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: foyer_db }
     ports: ["3307:3306"]
+    healthcheck: *mysql-health
   mysql-chambre:
     image: mysql:8.0
     environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: chambre_db }
     ports: ["3308:3306"]
+    healthcheck: *mysql-health
   mysql-reservation:
     image: mysql:8.0
     environment: { MYSQL_ROOT_PASSWORD: root, MYSQL_DATABASE: reservation_db }
     ports: ["3309:3306"]
+    healthcheck: *mysql-health
+
+  # ---------- Infrastructure ----------
   axonserver:
     image: axoniq/axonserver
+    hostname: ${AXON_NODE_NAME:-axonserver}
     ports: ["8024:8024", "8124:8124"]
     environment:
       AXONIQ_AXONSERVER_STANDALONE: "true"
       AXONIQ_AXONSERVER_DEVMODE_ENABLED: "true"
+      # Ce nom est enregistré dans le volume de données au 1er démarrage : il ne doit plus changer.
+      # Ancien volume avec un autre nom : le mettre dans .env (AXON_NODE_NAME=...) : nom de nœud et hostname.
+      AXONIQ_AXONSERVER_NAME: ${AXON_NODE_NAME:-axonserver}
   zipkin:
     image: openzipkin/zipkin
     ports: ["9411:9411"]
   prometheus:
     image: prom/prometheus
     ports: ["9090:9090"]
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml"]
+    # Mode Maven : PROMETHEUS_CONFIG=prometheus-local.yml
+    volumes: ["./${PROMETHEUS_CONFIG:-prometheus.yml}:/etc/prometheus/prometheus.yml"]
     extra_hosts: ["host.docker.internal:host-gateway"]
   grafana:
     image: grafana/grafana
@@ -31,3 +63,90 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
       - ./grafana/dashboards:/var/lib/grafana/dashboards
+
+  # ---------- Spring Cloud ----------
+  config-server:
+    build: { context: ., args: { MODULE: config-server } }
+    image: foyer-ms/config-server
+    ports: ["8888:8888"]
+    environment:
+      CONFIG_REPO: file:/config-repo/
+    volumes: ["./config-repo:/config-repo:ro"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "curl", "-fs", "http://localhost:8888/actuator/health"]
+
+  eureka-server:
+    build: { context: ., args: { MODULE: eureka-server } }
+    image: foyer-ms/eureka-server
+    ports: ["8761:8761"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/"]
+
+  foyer-service:
+    build: { context: ., args: { MODULE: foyer-service } }
+    image: foyer-ms/foyer-service
+    ports: ["8081:8081"]
+    environment:
+      <<: *java-env
+      DB_HOST: mysql-foyer
+    restart: on-failure
+    depends_on:
+      config-server: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      mysql-foyer: { condition: service_healthy }
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+
+  # Pas de port hôte : permet "docker compose up -d --scale chambre-service=2".
+  # Accès via la Gateway : http://localhost:8080/api/chambres/...
+  chambre-service:
+    build: { context: ., args: { MODULE: chambre-service } }
+    image: foyer-ms/chambre-service
+    environment:
+      <<: *java-env
+      DB_HOST: mysql-chambre
+    restart: on-failure
+    depends_on:
+      config-server: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      mysql-chambre: { condition: service_healthy }
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "curl", "-fs", "http://localhost:8082/actuator/health"]
+
+  reservation-service:
+    build: { context: ., args: { MODULE: reservation-service } }
+    image: foyer-ms/reservation-service
+    ports: ["8083:8083"]
+    environment:
+      <<: *java-env
+      DB_HOST: mysql-reservation
+      AXON_SERVERS: axonserver:8124
+    restart: on-failure
+    depends_on:
+      config-server: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      mysql-reservation: { condition: service_healthy }
+      axonserver: { condition: service_started }
+
+  api-gateway:
+    build: { context: ., args: { MODULE: api-gateway } }
+    image: foyer-ms/api-gateway
+    ports: ["8080:8080"]
+    environment:
+      <<: *java-env
+      GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
+    restart: on-failure
+    depends_on:
+      config-server: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+
+  # ---------- Frontend Angular (nginx relaie /api/ vers api-gateway) ----------
+  frontend:
+    build: ../frontend
+    image: foyer-ms/frontend
+    ports: ["4200:80"]
+    depends_on: [api-gateway]
