@@ -1,0 +1,11 @@
+**/target
+config-repo
+grafana
+*.md
+*.log
+.git
+.idea
+.vscode
+docker-compose.yml
+prometheus*.yml
+Dockerfile

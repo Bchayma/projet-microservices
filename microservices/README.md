@@ -11,10 +11,37 @@
 
 Infra Docker : MySQL ×3, Axon Server (8024/8124), Zipkin (9411), Prometheus (9090), Grafana (3000, datasource + dashboard « Foyer microservices » provisionnés).
 
-## Démarrage
+## Démarrage — tout en conteneurs (par défaut)
 
 ```bash
-docker compose up -d
+docker compose up -d --build      # 1er lancement ~3-5 min (build Maven + Angular dans Docker)
+docker compose ps                 # attendre "healthy" ; Eureka : http://localhost:8761
+```
+
+- Frontend : http://localhost:4200 (nginx relaie `/api/` vers `api-gateway`)
+- Gateway : http://localhost:8080 — Swagger : http://localhost:8080/swagger-ui.html
+- Une seule image paramétrée (`Dockerfile`, `--build-arg MODULE=...`) pour les 6 modules.
+- `config-repo/` est monté dans config-server : modifier un fichier puis `docker compose restart <service>`.
+- Les adresses (`CONFIG_SERVER_URL`, `EUREKA_URL`, `DB_HOST`, `DB_PORT`, `AXON_SERVERS`, `ZIPKIN_URL`) sont des variables d'environnement ; sans elles, `localhost` est utilisé (mode Maven).
+- Après une modification du code : `docker compose up -d --build <service>`.
+- Arrêt : `docker compose down` (ajouter `-v` pour effacer les bases et les événements Axon).
+
+| Test | En conteneurs |
+|---|---|
+| 2 instances | `docker compose up -d --scale chambre-service=2` puis `/api/chambres/instance` (le hostname alterne) |
+| Défaillance 1 | `docker compose stop chambre-service` |
+| Défaillances 2-3 | `curl -X POST "localhost:8080/api/chambres/chaos?mode=latence"` (chambre-service n'a pas de port hôte) |
+| Défaillance 4 | `clients.chambre.url: http://localhost:9999` dans `config-repo/reservation-service.yml`, puis `docker compose restart reservation-service` |
+| Défaillance 5 | `docker compose stop mysql-chambre` |
+| Clé d'API | `GATEWAY_API_KEY=secret docker compose up -d api-gateway` |
+
+**Axon Server** : le nom du nœud est enregistré dans son volume au premier démarrage. Si un ancien volume a un autre nom (erreur `AXONIQ-0001`), mettez-le dans `.env` : `AXON_NODE_NAME=<ancien nom>`, ou repartez de zéro avec `docker compose rm -sfv axonserver`.
+
+## Démarrage — mode Maven (développement / débogage)
+
+```bash
+docker compose up -d mysql-foyer mysql-chambre mysql-reservation axonserver zipkin grafana
+PROMETHEUS_CONFIG=prometheus-local.yml docker compose up -d prometheus
 mvn clean package -DskipTests
 # un terminal par module, DANS le dossier du module (config-server lit ../config-repo)
 cd config-server && mvn spring-boot:run      # puis eureka-server, foyer-service,
@@ -34,6 +61,6 @@ G=http://localhost:8080
 curl -X POST "$G/api/reservations/commandes?idChambre=1&cinEtudiant=11111111"
 curl "$G/api/reservations/get?idReservation=1-2026"
 for i in 1 2 3 4 5 6; do curl -s $G/api/chambres/instance; echo; done     # avec 2 instances
-curl -X POST "http://localhost:8082/api/chambres/chaos?mode=corrompu"     # none | latence | corrompu
+curl -X POST "$G/api/chambres/chaos?mode=corrompu"     # none | latence | corrompu
 curl http://localhost:8083/actuator/circuitbreakerevents
 ```
