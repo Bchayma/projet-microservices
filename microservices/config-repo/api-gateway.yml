@@ -1,0 +1,42 @@
+server:
+  port: 8080
+spring:
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: ["http://localhost:*"]
+            allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+            allowedHeaders: ["*"]
+      routes:
+        - id: foyer
+          uri: lb://foyer-service
+          predicates:
+            - Path=/api/univeristes/**,/api/foyers/**,/api/blocs/**
+        - id: chambre
+          uri: lb://chambre-service
+          predicates:
+            - Path=/api/chambres/**
+        - id: reservation
+          uri: lb://reservation-service
+          predicates:
+            - Path=/api/reservations/**,/api/etudiants/**
+        - id: docs-foyer
+          uri: lb://foyer-service
+          predicates: ["Path=/v3/api-docs/foyer"]
+          filters: ["SetPath=/v3/api-docs"]
+        - id: docs-chambre
+          uri: lb://chambre-service
+          predicates: ["Path=/v3/api-docs/chambre"]
+          filters: ["SetPath=/v3/api-docs"]
+        - id: docs-reservation
+          uri: lb://reservation-service
+          predicates: ["Path=/v3/api-docs/reservation"]
+          filters: ["SetPath=/v3/api-docs"]
+springdoc:
+  swagger-ui:
+    urls:
+      - { name: foyer, url: /v3/api-docs/foyer }
+      - { name: chambre, url: /v3/api-docs/chambre }
+      - { name: reservation, url: /v3/api-docs/reservation }
