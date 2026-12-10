@@ -1,0 +1,1539 @@
+{
+  "info": {
+    "name": "Foyer — Microservices Spring Cloud",
+    "description": "Requêtes via l'API Gateway (8080). Lancer les dossiers dans l'ordre : chaque création enregistre son id dans les variables de la collection.\nSi GATEWAY_API_KEY est défini, activer l'en-tête X-API-KEY et renseigner la variable apiKey.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('cin1')) {",
+          "  const b = 10000000 + Math.floor(Math.random() * 80000000);",
+          "  ['cin1','cin2','cin3'].forEach((k, i) => pm.collectionVariables.set(k, b + i));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "reservation",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "eureka",
+      "value": "http://localhost:8761"
+    },
+    {
+      "key": "config",
+      "value": "http://localhost:8888"
+    },
+    {
+      "key": "zipkin",
+      "value": "http://localhost:9411"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    },
+    {
+      "key": "idFoyer",
+      "value": "1"
+    },
+    {
+      "key": "idUniversite",
+      "value": "1"
+    },
+    {
+      "key": "idBloc",
+      "value": "1"
+    },
+    {
+      "key": "idChambre",
+      "value": "1"
+    },
+    {
+      "key": "idReservation",
+      "value": ""
+    },
+    {
+      "key": "cin1",
+      "value": ""
+    },
+    {
+      "key": "cin2",
+      "value": ""
+    },
+    {
+      "key": "cin3",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Foyer-service (universités, foyers, blocs)",
+      "item": [
+        {
+          "name": "Ajouter foyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/foyers/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "foyers",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomFoyer\": \"Foyer El Manar\",\n  \"capaciteFoyer\": 200\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('idFoyer', pm.response.json().idFoyer);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter université",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/univeristes/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "univeristes",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomUniversite\": \"FST\",\n  \"adresse\": \"Tunis\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('idUniversite', pm.response.json().idUniversite);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Affecter foyer à université",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/univeristes/affecter-foyer-universite?idFoyer={{idFoyer}}&nomUniversite=FST",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "univeristes",
+                "affecter-foyer-universite"
+              ],
+              "query": [
+                {
+                  "key": "idFoyer",
+                  "value": "{{idFoyer}}"
+                },
+                {
+                  "key": "nomUniversite",
+                  "value": "FST"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter bloc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/blocs/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "blocs",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomBloc\": \"Bloc A\",\n  \"capaciteBloc\": 50,\n  \"foyer\": {\n    \"idFoyer\": \"{{idFoyer}}\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('idBloc', pm.response.json().idBloc);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister foyers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/foyers/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "foyers",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister universités",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/univeristes/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "univeristes",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister blocs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/blocs/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "blocs",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Chambre-service (appelle foyer-service via Feign)",
+      "item": [
+        {
+          "name": "Ajouter chambre DOUBLE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroChambre\": 101,\n  \"typeChambre\": \"DOUBLE\",\n  \"idBloc\": \"{{idBloc}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('idChambre', pm.response.json().idChambre);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister chambres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chambre par id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/get?idChambre={{idChambre}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "get"
+              ],
+              "query": [
+                {
+                  "key": "idChambre",
+                  "value": "{{idChambre}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chambres par nom d'université (Feign → foyer-service)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/get-par-nom-universite?nomUniversite=FST",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "get-par-nom-universite"
+              ],
+              "query": [
+                {
+                  "key": "nomUniversite",
+                  "value": "FST"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chambres par bloc et type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/get-par-bloc-type-keyword?idBloc={{idBloc}}&typeC=DOUBLE",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "get-par-bloc-type-keyword"
+              ],
+              "query": [
+                {
+                  "key": "idBloc",
+                  "value": "{{idBloc}}"
+                },
+                {
+                  "key": "typeC",
+                  "value": "DOUBLE"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Étudiants",
+      "item": [
+        {
+          "name": "Ajouter étudiant 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/etudiants/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "etudiants",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomEtudiant\": \"Ben Ali\",\n  \"prenomEtudiant\": \"Sami\",\n  \"cinEtudiant\": \"{{cin1}}\",\n  \"dateNaissance\": \"2002-01-01\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter étudiant 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/etudiants/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "etudiants",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomEtudiant\": \"Trabelsi\",\n  \"prenomEtudiant\": \"Ines\",\n  \"cinEtudiant\": \"{{cin2}}\",\n  \"dateNaissance\": \"2002-05-12\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter étudiant 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/etudiants/add",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "etudiants",
+                "add"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomEtudiant\": \"Gharbi\",\n  \"prenomEtudiant\": \"Yassine\",\n  \"cinEtudiant\": \"{{cin3}}\",\n  \"dateNaissance\": \"2001-09-30\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister étudiants",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/etudiants/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "etudiants",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. CQRS — Commandes (Axon)",
+      "item": [
+        {
+          "name": "Réserver (étudiant 1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/commandes?idChambre={{idChambre}}&cinEtudiant={{cin1}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "commandes"
+              ],
+              "query": [
+                {
+                  "key": "idChambre",
+                  "value": "{{idChambre}}"
+                },
+                {
+                  "key": "cinEtudiant",
+                  "value": "{{cin1}}"
+                }
+              ]
+            },
+            "description": "ReserverChambreCommand → agrégat → EtudiantAffecteEvent. Renvoie l'id de réservation « idChambre-année »."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);",
+                  "pm.collectionVariables.set('idReservation', pm.response.text().replace(/\"/g, ''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réserver (étudiant 2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/commandes?idChambre={{idChambre}}&cinEtudiant={{cin2}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "commandes"
+              ],
+              "query": [
+                {
+                  "key": "idChambre",
+                  "value": "{{idChambre}}"
+                },
+                {
+                  "key": "cinEtudiant",
+                  "value": "{{cin2}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réserver (étudiant 3) → chambre complète",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/commandes?idChambre={{idChambre}}&cinEtudiant={{cin3}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "commandes"
+              ],
+              "query": [
+                {
+                  "key": "idChambre",
+                  "value": "{{idChambre}}"
+                },
+                {
+                  "key": "cinEtudiant",
+                  "value": "{{cin3}}"
+                }
+              ]
+            },
+            "description": "Chambre DOUBLE déjà pleine : l'agrégat refuse (« Chambre complete »)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refusé par l\\'agrégat', () => pm.expect(pm.response.code).to.be.oneOf([400, 409, 500]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Annuler réservation (étudiant 1)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/commandes/{{idReservation}}/etudiants/{{cin1}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "commandes",
+                "{{idReservation}}",
+                "etudiants",
+                "{{cin1}}"
+              ]
+            },
+            "description": "AnnulerReservationCommand → EtudiantRetireEvent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. CQRS — Requêtes (@QueryHandler)",
+      "item": [
+        {
+          "name": "Toutes les réservations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/getAll",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "getAll"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Réservation par id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/get?idReservation={{idReservation}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "get"
+              ],
+              "query": [
+                {
+                  "key": "idReservation",
+                  "value": "{{idReservation}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilité d'une chambre (Rate Limiter 5 req/s)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/chambres/{{idChambre}}/disponibilite",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "chambres",
+                "{{idChambre}}",
+                "disponibilite"
+              ]
+            },
+            "description": "Protégé par @RateLimiter apiReservation. Lancer avec le Collection Runner (20 itérations, délai 0) : au-delà de 5 req/s → 429."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Résilience et défaillances",
+      "item": [
+        {
+          "name": "Instance qui répond (load balancing)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/instance",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "instance"
+              ]
+            },
+            "description": "Avec `docker compose up -d --scale chambre-service=2`, le hostname alterne d'un appel à l'autre."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chaos : latence (> 5 s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/chaos?mode=latence",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "chaos"
+              ],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "latence"
+                }
+              ]
+            },
+            "description": "Défaillance 2 : Feign readTimeout 5 s → Retry → Circuit Breaker → fallback."
+          }
+        },
+        {
+          "name": "Chaos : réponse corrompue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/chaos?mode=corrompu",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "chaos"
+              ],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "corrompu"
+                }
+              ]
+            },
+            "description": "Défaillance 3 : réponse invalide → ReponseInvalideException → Retry → fallback."
+          }
+        },
+        {
+          "name": "Chaos : retour à la normale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/chambres/chaos?mode=none",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "chambres",
+                "chaos"
+              ],
+              "query": [
+                {
+                  "key": "mode",
+                  "value": "none"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Réserver pendant une panne (fallback)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/reservations/commandes?idChambre={{idChambre}}&cinEtudiant={{cin3}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "commandes"
+              ],
+              "query": [
+                {
+                  "key": "idChambre",
+                  "value": "{{idChambre}}"
+                },
+                {
+                  "key": "cinEtudiant",
+                  "value": "{{cin3}}"
+                }
+              ]
+            },
+            "description": "À lancer après un mode chaos, `docker compose stop chambre-service` (défaillance 1) ou `stop mysql-chambre` (défaillance 5)."
+          }
+        },
+        {
+          "name": "État des circuit breakers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/circuitbreakers",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "circuitbreakers"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Événements du circuit breaker",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/circuitbreakerevents",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "circuitbreakerevents"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/retries",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "retries"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rate limiters",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/ratelimiters",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "ratelimiters"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Observabilité",
+      "item": [
+        {
+          "name": "Health reservation-service",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/health",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Métriques Prometheus",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{reservation}}/actuator/prometheus",
+              "host": [
+                "{{reservation}}"
+              ],
+              "path": [
+                "actuator",
+                "prometheus"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Services enregistrés (Eureka)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{eureka}}/eureka/apps",
+              "host": [
+                "{{eureka}}"
+              ],
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Config de reservation-service (Config Server)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{config}}/reservation-service/default",
+              "host": [
+                "{{config}}"
+              ],
+              "path": [
+                "reservation-service",
+                "default"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Traces Zipkin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{apiKey}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{zipkin}}/api/v2/traces?serviceName=api-gateway&limit=5",
+              "host": [
+                "{{zipkin}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "traces"
+              ],
+              "query": [
+                {
+                  "key": "serviceName",
+                  "value": "api-gateway"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('statut 2xx', () => pm.response.to.be.success);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

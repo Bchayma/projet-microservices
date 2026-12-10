@@ -56,6 +56,10 @@ cd config-server && mvn spring-boot:run      # puis eureka-server, foyer-service
 
 ## Tests rapides
 
+- **Postman** : importer `Foyer-Microservices.postman_collection.json` (37 requêtes, dossiers 1→7 à lancer dans l'ordre ; les ids sont enregistrés automatiquement).
+- **Scénario PowerShell** : `.\test-scenario.ps1` (chambre DOUBLE, 3 étudiants, réservations, annulation).
+- **Tests unitaires de l'agrégat** : `cd reservation-service && mvn test` (`AggregateTestFixture`, sans Axon Server).
+
 ```bash
 G=http://localhost:8080
 curl -X POST "$G/api/reservations/commandes?idChambre=1&cinEtudiant=11111111"
