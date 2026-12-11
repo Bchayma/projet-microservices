@@ -13,12 +13,33 @@
 .svc-chambre { background: #fef3c7; color: #92400e; }
 .svc-reservation { background: #dcfce7; color: #166534; }
 .svc-axon { background: #fce7f3; color: #9d174d; }
+.svc-mysql { background: #e0f2fe; color: #075985; }
+.svc-vous { background: #1f2937; color: #fff; }
+
+.groupe { margin: 2rem 0 0.2rem; font-size: 1.3rem; }
+.groupe-intro { margin: 0 0 1rem; max-width: 820px; }
+.badge.manuel { background: #fff4e5; color: #b54708; }
+.badge.auto { background: #e7f6ec; color: #067647; }
+
+.bloc-action {
+  margin-top: 0.5rem; padding: 0.6rem 0.75rem; border: 1px dashed #f5b971; border-radius: 6px; background: #fffcf5;
+  p { margin: 0 0 0.45rem; font-size: 0.88rem; }
+  &.active { border: 2px solid #f79009; background: #fff8eb; box-shadow: 0 0 0 4px rgba(247, 144, 9, 0.12); }
+}
+.commande {
+  display: flex; gap: 0.5rem; align-items: flex-start;
+  code { flex: 1; display: block; padding: 0.45rem 0.6rem; background: #111827; color: #e5e7eb; border-radius: 4px;
+    font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; user-select: all; }
+}
+.btn-petit { padding: 0.3rem 0.6rem; font-size: 0.8rem; white-space: nowrap; }
+.boutons { margin-top: 0.55rem; gap: 0.5rem; }
 
 .scenario {
   margin-bottom: 1.25rem; padding: 1.25rem; border-left: 5px solid var(--border);
   &.etat-ok { border-left-color: #12b76a; }
   &.etat-ko { border-left-color: var(--danger); }
   &.etat-encours { border-left-color: var(--primary); }
+  &.etat-action { border-left-color: #f79009; }
   header { display: flex; align-items: center; gap: 0.8rem; }
   h2 { margin: 0; font-size: 1.1rem; }
   > p { margin: 0.6rem 0; }
@@ -45,6 +66,7 @@
   .ok & { background: #12b76a; color: #fff; }
   .ko & { background: var(--danger); color: #fff; }
   .encours & { background: #e0ecf8; }
+  .action & { background: #f79009; color: #fff; }
 }
 .contenu { flex: 1; min-width: 0; }
 .ligne { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline;

@@ -56,7 +56,7 @@ cd config-server && mvn spring-boot:run      # puis eureka-server, foyer-service
 
 ## Tests rapides
 
-- **Page « Tests » du frontend** : http://localhost:4200/tests. Six scénarios visuels lancés depuis le navigateur via la Gateway (CQRS, règles métier, Feign, load balancing, rate limiter, circuit breaker), avec pour chaque étape les services traversés, le code attendu et le code reçu, et le détail requête/réponse. Les données sont créées à chaque lancement, donc relançable à volonté. Code : `frontend/src/app/pages/tests/scenarios.ts`.
+- **Page « Tests » du frontend** : http://localhost:4200/tests. Dix scénarios visuels lancés depuis le navigateur via la Gateway : CQRS, règles métier, Feign, rate limiter, load balancing entre 2 instances et les 5 défaillances du cahier des charges. Le bouton principal lance les 6 scénarios automatiques ; les 4 autres (load balancing, défaillances 1, 4 et 5) affichent la commande à lancer dans un terminal (arrêter un conteneur, changer l'URL…), avec un bouton « Copier » et « C'est fait, continuer », puis attendent que le service revienne. La page affiche pour chaque étape les services traversés, le code attendu et le code reçu, et le détail requête/réponse. Les données sont créées à chaque lancement, donc relançable à volonté. Code : `frontend/src/app/pages/tests/scenarios.ts`.
 - **Postman** : importer `Foyer-Microservices.postman_collection.json` (37 requêtes, dossiers 1→7 à lancer dans l'ordre ; les ids sont enregistrés automatiquement).
 - **Scénario PowerShell** : `.\test-scenario.ps1` (chambre DOUBLE, 3 étudiants, réservations, annulation).
 - **Tests unitaires de l'agrégat** : `cd reservation-service && mvn test` (`AggregateTestFixture`, sans Axon Server).

@@ -1,9 +1,9 @@
 import { Component, WritableSignal, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
-import { Ctx, Etape, Reponse, Requete, SCENARIOS, Scenario, Service, messageDe } from './scenarios';
+import { Ctx, Etape, Reponse, Requete, SCENARIOS, Scenario, Service, estManuel, messageDe } from './scenarios';
 
-type Etat = 'attente' | 'encours' | 'ok' | 'ko' | 'saute';
+type Etat = 'attente' | 'encours' | 'action' | 'ok' | 'ko' | 'saute';
 
 interface Echange {
   methode: string;
@@ -24,9 +24,12 @@ interface Resultat {
 
 interface Suivi {
   scenario: Scenario;
+  manuel: boolean;
   resultats: WritableSignal<Resultat[]>;
   enCours: WritableSignal<boolean>;
   duree: WritableSignal<number | null>;
+  /** Résout l'étape manuelle en cours : true = fait, false = arrêter */
+  reponseAction: WritableSignal<((fait: boolean) => void) | null>;
 }
 
 const vide = (): Resultat => ({ etat: 'attente', journal: [] });
@@ -40,41 +43,66 @@ const vide = (): Resultat => ({ etat: 'attente', journal: [] });
 export class TestScenarios {
   protected readonly cleApi = signal('');
   protected readonly toutEnCours = signal(false);
+  protected readonly copiee = signal<string | null>(null);
 
-  protected readonly tousServices: Service[] = ['gateway', 'foyer', 'chambre', 'reservation', 'axon'];
+  protected readonly tousServices: Service[] = ['gateway', 'foyer', 'chambre', 'reservation', 'axon', 'mysql', 'vous'];
   protected readonly libelles: Record<Service, string> = {
     gateway: 'Gateway',
     foyer: 'foyer-service',
     chambre: 'chambre-service',
     reservation: 'reservation-service',
     axon: 'Axon Server',
+    mysql: 'MySQL',
+    vous: 'Vous (terminal)',
   };
 
   protected readonly suivis: Suivi[] = SCENARIOS.map((scenario) => ({
     scenario,
+    manuel: estManuel(scenario),
     resultats: signal(scenario.etapes.map(vide)),
     enCours: signal(false),
     duree: signal<number | null>(null),
+    reponseAction: signal<((fait: boolean) => void) | null>(null),
   }));
+
+  protected readonly groupes = [
+    {
+      titre: 'Fonctionnalités',
+      intro: 'CQRS, règles métier, Feign, rate limiter et équilibrage de charge.',
+      suivis: this.suivis.filter((s) => s.scenario.groupe === 'fonctionnel'),
+    },
+    {
+      titre: 'Les 5 défaillances du cahier des charges',
+      intro:
+        "Disponibilité, temps de réponse, réponse incorrecte, erreur réseau, dépendance externe. Quand un test demande d'arrêter un service, la commande s'affiche : copiez-la, lancez-la dans un terminal ouvert dans le dossier microservices, puis cliquez sur « C'est fait ».",
+      suivis: this.suivis.filter((s) => s.scenario.groupe === 'defaillance'),
+    },
+  ];
+
+  protected readonly nbAutomatiques = this.suivis.filter((s) => !s.manuel).length;
 
   /** Bilan global : scénarios terminés, réussis, en échec */
   protected readonly bilan = computed(() => {
     let ok = 0;
     let ko = 0;
     for (const s of this.suivis) {
-      const r = s.resultats();
-      if (r.some((x) => x.etat === 'ko')) ko++;
-      else if (r.every((x) => x.etat === 'ok')) ok++;
+      const etat = this.etatGlobal(s.resultats());
+      if (etat === 'ko') ko++;
+      else if (etat === 'ok') ok++;
     }
     return { ok, ko, total: this.suivis.length };
   });
 
-  protected etatScenario(s: Suivi): Etat {
-    const r = s.resultats();
-    if (s.enCours()) return 'encours';
+  private etatGlobal(r: Resultat[]): Etat {
     if (r.some((x) => x.etat === 'ko')) return 'ko';
-    if (r.every((x) => x.etat === 'ok')) return 'ok';
+    if (r.every((x) => x.etat === 'ok' || x.etat === 'saute') && r.some((x) => x.etat === 'ok')) return 'ok';
     return 'attente';
+  }
+
+  protected etatScenario(s: Suivi): Etat {
+    if (s.reponseAction()) return 'action';
+    if (s.enCours()) return 'encours';
+    return this.etatGlobal(s.resultats());
   }
 
   protected progression(s: Suivi): number {
@@ -83,7 +111,9 @@ export class TestScenarios {
   }
 
   protected methodeEtChemin(e: Etape): string {
+    if (e.manuel) return 'action manuelle';
     if (e.pause) return `pause ${e.pause / 1000} s`;
+    if (e.sonde) return 'interroge toutes les 3 s';
     if (e.executer) return 'plusieurs requêtes';
     // Aperçu sans contexte : les paramètres dynamiques s'affichent après l'exécution
     try {
@@ -94,9 +124,26 @@ export class TestScenarios {
     }
   }
 
+  protected async copier(commande: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(commande);
+    } catch {
+      /* presse-papiers refusé : la commande reste sélectionnable */
+    }
+    this.copiee.set(commande);
+    setTimeout(() => this.copiee.set(null), 2000);
+  }
+
+  protected repondre(s: Suivi, fait: boolean): void {
+    const resoudre = s.reponseAction();
+    s.reponseAction.set(null);
+    resoudre?.(fait);
+  }
+
+  /** Lance les scénarios qui ne demandent aucune action manuelle */
   protected async toutLancer(): Promise<void> {
     this.toutEnCours.set(true);
-    for (const s of this.suivis) await this.lancer(s);
+    for (const s of this.suivis) if (!s.manuel) await this.lancer(s);
     this.toutEnCours.set(false);
   }
 
@@ -116,9 +163,13 @@ export class TestScenarios {
         this.maj(s, i, { etat: 'saute', message: 'Non exécutée : une étape précédente a échoué', journal: [] });
         continue;
       }
+      if (etape.si && !etape.si(ctx)) {
+        this.maj(s, i, { etat: 'saute', message: 'Rien à remettre en état : la panne n’a pas été provoquée', journal: [] });
+        continue;
+      }
       const journal: Echange[] = [];
-      this.maj(s, i, { etat: 'encours', journal });
-      const resultat = await this.executer(etape, ctx, journal);
+      this.maj(s, i, { etat: etape.manuel ? 'action' : 'encours', journal });
+      const resultat = await this.executer(s, i, etape, ctx, journal);
       this.maj(s, i, resultat);
       if (resultat.etat === 'ko') echec = true;
     }
@@ -126,15 +177,22 @@ export class TestScenarios {
     s.enCours.set(false);
   }
 
-  private async executer(e: Etape, ctx: Ctx, journal: Echange[]): Promise<Resultat> {
+  private async executer(s: Suivi, i: number, e: Etape, ctx: Ctx, journal: Echange[]): Promise<Resultat> {
     const appel = (req: Requete) => this.appel(req, journal);
+    const progres = (message: string) => this.maj(s, i, { etat: 'encours', message, journal: [...journal] });
     try {
+      if (e.manuel) {
+        const fait = await new Promise<boolean>((resoudre) => s.reponseAction.set(resoudre));
+        if (!fait) return { etat: 'ko', message: 'Scénario arrêté à votre demande', journal };
+        if (e.manuel.marque) ctx[e.manuel.marque] = true;
+        return { etat: 'ok', message: 'Action confirmée', journal };
+      }
       if (e.pause) {
         await new Promise((r) => setTimeout(r, e.pause));
         return { etat: 'ok', message: `Pause de ${e.pause / 1000} s`, journal };
       }
       if (e.executer) {
-        return { etat: 'ok', message: await e.executer(ctx, appel), journal };
+        return { etat: 'ok', message: await e.executer(ctx, appel, progres), journal };
       }
       const req = e.requete!(ctx);
       if (e.repetitions) {
