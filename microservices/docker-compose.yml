@@ -64,6 +64,19 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning
       - ./grafana/dashboards:/var/lib/grafana/dashboards
 
+  # ---------- Qualité de code (optionnel, ~2 Go de RAM) ----------
+  # docker compose --profile qualite up -d sonarqube   puis http://localhost:9000 (admin / admin)
+  sonarqube:
+    image: sonarqube:community
+    profiles: ["qualite"]
+    ports: ["9000:9000"]
+    environment:
+      # Base H2 embarquée : suffisant pour le TP (pas pour la production)
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+
   # ---------- Spring Cloud ----------
   config-server:
     build: { context: ., args: { MODULE: config-server } }
@@ -150,3 +163,7 @@ services:
     image: foyer-ms/frontend
     ports: ["4200:80"]
     depends_on: [api-gateway]
+
+volumes:
+  sonarqube-data:
+  sonarqube-extensions:

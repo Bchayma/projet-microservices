@@ -36,5 +36,6 @@ export const routes: Routes = [
     title: 'Modifier une université',
     loadComponent: () => import('./pages/universites/universite-form').then((m) => m.UniversiteForm),
   },
+  { path: 'tests', title: 'Scénarios de test', loadComponent: () => import('./pages/tests/test-scenarios').then((m) => m.TestScenarios) },
   { path: '**', redirectTo: 'foyers' },
 ];

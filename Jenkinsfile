@@ -1,3 +1,37 @@
+// Jira : commente le résultat du build sur chaque ticket cité dans les nouveaux commits
+// (message de commit du type "FOY-12 : ajout du rate limiter").
+// À configurer une fois dans Jenkins (voir microservices/README.md, section Jira) :
+//   - variables globales JIRA_SITE (https://xxx.atlassian.net) et JIRA_PROJECT (clé, ex. FOY)
+//   - identifiant "jira-credentials" (nom d'utilisateur = e-mail Atlassian, mot de passe = jeton API)
+// Sans cette configuration, l'étape est ignorée : elle ne fait jamais échouer le build.
+def notifierJira() {
+    if (!env.JIRA_SITE || !env.JIRA_PROJECT) {
+        echo 'Jira : JIRA_SITE ou JIRA_PROJECT non défini, notification ignorée'
+        return
+    }
+    try {
+        withCredentials([usernamePassword(credentialsId: 'jira-credentials', usernameVariable: 'JIRA_USER', passwordVariable: 'JIRA_TOKEN')]) {
+            withEnv(["BUILD_RESULT=${currentBuild.currentResult}"]) {
+                sh '''
+                    # Commits depuis le dernier build réussi (sinon : le dernier commit seul)
+                    if [ -n "$GIT_PREVIOUS_SUCCESSFUL_COMMIT" ]; then RANGE="$GIT_PREVIOUS_SUCCESSFUL_COMMIT..HEAD"; else RANGE="-1"; fi
+                    KEYS=$(git log --format='%s %b' $RANGE 2>/dev/null | grep -oE "\\b$JIRA_PROJECT-[0-9]+\\b" | sort -u || true)
+                    if [ -z "$KEYS" ]; then echo "Jira : aucun ticket $JIRA_PROJECT-xx dans les commits"; exit 0; fi
+                    BODY=$(printf '{"body":"Build Jenkins %s #%s : *%s*\\\\nDétails : %s"}' "$JOB_NAME" "$BUILD_NUMBER" "$BUILD_RESULT" "$BUILD_URL")
+                    for KEY in $KEYS; do
+                        CODE=$(curl -s -o /dev/null -w '%{http_code}' -u "$JIRA_USER:$JIRA_TOKEN" \
+                            -H 'Content-Type: application/json' -X POST --data "$BODY" \
+                            "$JIRA_SITE/rest/api/2/issue/$KEY/comment")
+                        echo "Jira : commentaire sur $KEY -> HTTP $CODE"
+                    done
+                '''
+            }
+        }
+    } catch (err) {
+        echo "Jira : notification impossible (${err})"
+    }
+}
+
 pipeline {
     agent any
 
@@ -25,6 +59,8 @@ pipeline {
         AWS_REGION   = 'us-east-1'
         CLUSTER_NAME = 'mykubernetes'
         TF_STATE     = '/var/jenkins_home/tfstate/foyer.tfstate'
+        // Serveur SonarQube vu depuis Jenkins (réseau Docker "devops")
+        SONAR_HOST_URL = 'http://sonar:9000'
     }
 
     stages {
@@ -34,42 +70,63 @@ pipeline {
             }
         }
 
+        // Intégration continue : les 6 modules de microservices/ (pom parent microservices/pom.xml)
         stage('MVN CLEAN') {
             steps {
-                sh 'mvn clean'
+                dir('microservices') {
+                    sh 'mvn -B clean'
+                }
             }
         }
 
         stage('ARTIFACT CONSTRUCTION') {
             steps {
                 echo 'ARTIFACT CONSTRUCTION...'
-                sh 'mvn package -DskipTests'
+                dir('microservices') {
+                    sh 'mvn -B package -DskipTests'
+                }
             }
         }
 
         stage('UNIT TESTS') {
             steps {
-                echo 'Launching Unit Tests...'
-                sh 'mvn test'
+                echo 'Launching Unit Tests (+ couverture JaCoCo)...'
+                dir('microservices') {
+                    sh 'mvn -B test'
+                }
             }
             post {
                 always {
-                    junit 'target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true, testResults: 'microservices/**/target/surefire-reports/*.xml'
+                    archiveArtifacts allowEmptyArchive: true, artifacts: 'microservices/**/target/site/jacoco/**'
                 }
             }
         }
 
-        stage('MVN SONARQUBE') {
+        stage('MVN SONARQUBE + QUALITY GATE') {
             steps {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar -Dsonar.host.url=http://sonar:9000 -Dsonar.login=$SONAR_TOKEN'
+                // Quality Gate en échec => build UNSTABLE (orange) au lieu de FAILURE
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        dir('microservices') {
+                            // Version du plugin fixée dans microservices/pom.xml (5.x : télécharge son JRE depuis le serveur)
+                            // sonar.qualitygate.wait : le scanner attend le verdict du Quality Gate (pas besoin de webhook)
+                            sh '''
+                                mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                                  -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN \
+                                  -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
+                            '''
+                        }
+                    }
                 }
             }
         }
 
         stage('PUBLISH TO NEXUS') {
             steps {
-                sh 'mvn deploy -DskipTests -DaltDeploymentRepository=nexus-snapshots::default::http://nexus:8081/repository/maven-snapshots/'
+                dir('microservices') {
+                    sh 'mvn -B deploy -DskipTests -DaltDeploymentRepository=nexus-snapshots::default::http://nexus:8081/repository/maven-snapshots/'
+                }
             }
         }
 
@@ -78,7 +135,9 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DOCKERHUB_USER', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     // amd64 : les serveurs AWS (t3.medium) ne sont pas en ARM comme le Mac
+                    // Le déploiement cible encore le monolithe : on construit son jar (target/*.jar à la racine)
                     sh '''
+                    mvn -B package -DskipTests
                     docker build --platform linux/amd64 -t $DOCKERHUB_USER/gl5-g5-foyer:$BUILD_NUMBER -t $DOCKERHUB_USER/gl5-g5-foyer:latest .
                      # Image frontend Angular
                                     docker build --platform linux/amd64 \
@@ -207,6 +266,9 @@ pipeline {
         }
     }
     post {
+            always {
+                script { notifierJira() }
+            }
             success {
                 emailext to: 'bettaherchayma77@gmail.com', subject: "SUCCESS : ${env.JOB_NAME} #${env.BUILD_NUMBER}", body: "Build reussi.\nDetails : ${env.BUILD_URL}"
             }

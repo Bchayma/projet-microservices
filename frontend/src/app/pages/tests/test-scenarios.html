@@ -1,0 +1,114 @@
+<div class="page-header">
+  <div>
+    <h1>Scénarios de test</h1>
+    <p class="muted intro">
+      Chaque scénario appelle les microservices via l'API Gateway et vérifie le code HTTP et le contenu des réponses.
+      Les données sont créées à chaque lancement : on peut relancer autant de fois qu'on veut.
+    </p>
+  </div>
+  <div class="inline">
+    <input class="cle" [(ngModel)]="cleApi" placeholder="Clé API (optionnelle)" title="Uniquement si la Gateway est lancée avec GATEWAY_API_KEY" />
+    <button class="btn btn-primary" (click)="toutLancer()" [disabled]="toutEnCours()">
+      {{ toutEnCours() ? 'En cours…' : '▶ Tout lancer' }}
+    </button>
+  </div>
+</div>
+
+<div class="bilan">
+  <span class="pill ok">✓ {{ bilan().ok }} réussi(s)</span>
+  <span class="pill ko">✗ {{ bilan().ko }} en échec</span>
+  <span class="pill">{{ bilan().total }} scénarios</span>
+  <span class="legende">
+    @for (svc of tousServices; track svc) {
+      <span class="svc svc-{{ svc }}">{{ libelles[svc] }}</span>
+    }
+  </span>
+</div>
+
+@for (s of suivis; track s.scenario.id) {
+  <section class="card scenario etat-{{ etatScenario(s) }}">
+    <header>
+      <span class="icone">
+        @switch (etatScenario(s)) {
+          @case ('ok') { ✓ }
+          @case ('ko') { ✗ }
+          @case ('encours') { <span class="spin"></span> }
+          @default { • }
+        }
+      </span>
+      <div class="titre">
+        <h2>{{ s.scenario.titre }}</h2>
+        <div class="tags">
+          @for (t of s.scenario.tags; track t) { <span class="badge">{{ t }}</span> }
+          @if (s.duree() !== null && !s.enCours()) { <span class="muted">· {{ s.duree() }} s</span> }
+        </div>
+      </div>
+      <button class="btn" (click)="lancer(s)" [disabled]="s.enCours() || toutEnCours()">
+        {{ s.duree() === null ? '▶ Lancer' : '↻ Relancer' }}
+      </button>
+    </header>
+
+    <p class="muted">{{ s.scenario.description }}</p>
+    @if (s.scenario.avertissement) {
+      <p class="avert">⚠ {{ s.scenario.avertissement }}</p>
+    }
+    <div class="barre"><div [style.width.%]="progression(s)"></div></div>
+
+    <ol class="etapes">
+      @for (e of s.scenario.etapes; track $index; let i = $index) {
+        @let r = s.resultats()[i];
+        <li class="etape {{ r.etat }}">
+          <span class="pastille">
+            @switch (r.etat) {
+              @case ('ok') { ✓ }
+              @case ('ko') { ✗ }
+              @case ('encours') { <span class="spin"></span> }
+              @case ('saute') { – }
+              @default { {{ i + 1 }} }
+            }
+          </span>
+
+          <div class="contenu">
+            <div class="ligne">
+              <strong>{{ e.titre }}</strong>
+              <code>{{ methodeEtChemin(e) }}</code>
+            </div>
+            <div class="flux">
+              @for (svc of e.services; track svc; let last = $last) {
+                <span class="svc svc-{{ svc }}">{{ libelles[svc] }}</span>
+                @if (!last) { <span class="fleche">→</span> }
+              }
+            </div>
+            @if (r.message) {
+              <div class="message">{{ r.message }}</div>
+            }
+            @if (r.journal.length) {
+              <details>
+                <summary>Détails ({{ r.journal.length }} requête{{ r.journal.length > 1 ? 's' : '' }})</summary>
+                @for (x of r.journal; track $index) {
+                  <div class="echange">
+                    <code>{{ x.methode }} {{ x.url }}</code>
+                    <span class="http h{{ x.statut.toString()[0] }}">{{ x.statut || 'réseau' }}</span>
+                    <span class="muted">{{ x.ms }} ms</span>
+                    @if (x.corps) { <pre>→ {{ x.corps }}</pre> }
+                    <pre>← {{ x.reponse }}</pre>
+                  </div>
+                }
+              </details>
+            }
+          </div>
+
+          <div class="verdict">
+            @if (e.attendu) {
+              <span class="attendu" [class.erreur-attendue]="e.attendu >= 400">attendu {{ e.attendu }}</span>
+            }
+            @if (r.statut !== undefined) {
+              <span class="http h{{ r.statut.toString()[0] }}">reçu {{ r.statut || 'réseau' }}</span>
+            }
+            @if (r.ms !== undefined) { <span class="muted">{{ r.ms }} ms</span> }
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+}

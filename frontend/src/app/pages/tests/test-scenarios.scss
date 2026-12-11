@@ -1,0 +1,73 @@
+.intro { max-width: 620px; margin: 0.35rem 0 0; }
+.cle { padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; width: 220px; }
+
+.bilan { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
+.pill { padding: 0.25rem 0.7rem; border-radius: 999px; background: #eef1f5; font-size: 0.9rem; }
+.pill.ok { background: #e7f6ec; color: #067647; }
+.pill.ko { background: #fdecea; color: var(--danger); }
+.legende { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+
+.svc { padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.svc-gateway { background: #ede9fe; color: #5b21b6; }
+.svc-foyer { background: #dbeafe; color: #1e40af; }
+.svc-chambre { background: #fef3c7; color: #92400e; }
+.svc-reservation { background: #dcfce7; color: #166534; }
+.svc-axon { background: #fce7f3; color: #9d174d; }
+
+.scenario {
+  margin-bottom: 1.25rem; padding: 1.25rem; border-left: 5px solid var(--border);
+  &.etat-ok { border-left-color: #12b76a; }
+  &.etat-ko { border-left-color: var(--danger); }
+  &.etat-encours { border-left-color: var(--primary); }
+  header { display: flex; align-items: center; gap: 0.8rem; }
+  h2 { margin: 0; font-size: 1.1rem; }
+  > p { margin: 0.6rem 0; }
+}
+.titre { flex: 1; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; font-size: 0.85rem; }
+.icone { font-size: 1.3rem; width: 1.5rem; text-align: center; }
+.etat-ok .icone { color: #12b76a; }
+.etat-ko .icone { color: var(--danger); }
+.avert { background: #fffaeb; color: #93370d; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.9rem; }
+
+.barre { height: 4px; background: #eef1f5; border-radius: 2px; overflow: hidden; margin-bottom: 0.75rem;
+  div { height: 100%; background: var(--primary); transition: width 0.3s; } }
+
+.etapes { list-style: none; margin: 0; padding: 0; }
+.etape {
+  display: flex; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid #eef1f5;
+  &.saute { opacity: 0.45; }
+  &.encours { background: #f5f8ff; }
+}
+.pastille {
+  flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center;
+  background: #eef1f5; color: var(--muted); font-size: 0.8rem; font-weight: 700;
+  .ok & { background: #12b76a; color: #fff; }
+  .ko & { background: var(--danger); color: #fff; }
+  .encours & { background: #e0ecf8; }
+}
+.contenu { flex: 1; min-width: 0; }
+.ligne { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline;
+  code { font-size: 0.78rem; color: var(--muted); } }
+.flux { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-top: 0.3rem; }
+.fleche { color: var(--muted); font-size: 0.8rem; }
+.message { margin-top: 0.35rem; font-size: 0.88rem; }
+.ko .message { color: var(--danger); font-weight: 600; }
+
+.verdict { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; font-size: 0.8rem; }
+.attendu { padding: 0.05rem 0.45rem; border-radius: 4px; border: 1px dashed var(--border); }
+.erreur-attendue { border-color: #f79009; color: #b54708; }
+.http { padding: 0.05rem 0.45rem; border-radius: 4px; font-weight: 700; font-size: 0.78rem; background: #eef1f5; }
+.h2 { background: #e7f6ec; color: #067647; }
+.h4 { background: #fffaeb; color: #b54708; }
+.h5, .h0 { background: #fdecea; color: var(--danger); }
+
+details { margin-top: 0.35rem; font-size: 0.82rem;
+  summary { cursor: pointer; color: var(--primary); } }
+.echange { margin-top: 0.4rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+pre { width: 100%; margin: 0; padding: 0.4rem 0.6rem; background: #f8fafc; border: 1px solid #eef1f5;
+  border-radius: 4px; max-height: 180px; overflow: auto; font-size: 0.75rem; white-space: pre-wrap; word-break: break-all; }
+
+.spin { display: inline-block; width: 0.9rem; height: 0.9rem; border: 2px solid #c7d7ea;
+  border-top-color: var(--primary); border-radius: 50%; animation: tourne 0.8s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
